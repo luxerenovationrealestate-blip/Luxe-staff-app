@@ -1,76 +1,89 @@
 <!DOCTYPE html>
-<html lang="da">
+<html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Luxe Renovation - Tidsoversigt</title>
+<title>Luxe Renovation — Учёт рабочего времени</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>body { font-family: 'Inter', sans-serif; }</style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen">
-  <div class="max-w-4xl mx-auto p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto p-4 sm:p-6">
     <!-- Header -->
-    <header class="flex flex-col sm:flex-row justify-between items-center bg-slate-800 border border-slate-700 rounded-2xl p-6 mb-6 shadow-xl">
+    <header class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-slate-800 border border-slate-700 rounded-2xl p-5 sm:p-6 mb-6 shadow-xl">
       <div>
-        <h1 class="text-2xl font-bold text-amber-400">Luxe Renovation</h1>
-        <p class="text-sm text-slate-400">Система учета рабочего времени · Авто-адрес объекта + Облако</p>
+        <div class="flex items-center gap-3 flex-wrap">
+          <h1 class="text-2xl font-bold text-amber-400">Luxe Renovation</h1>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-300 border border-slate-600">CVR 46769074</span>
+        </div>
+        <p class="text-sm text-slate-400 mt-1">Учёт рабочего времени · Авто-адрес объекта + Подсчёт часов + Облако</p>
         <p id="sync-status" class="text-xs text-emerald-400 mt-1">● Подключение к базе...</p>
       </div>
-      <div class="mt-4 sm:mt-0 flex gap-2">
-        <button type="button" onclick="switchTab('employee')" id="btn-employee" class="px-4 py-2 bg-amber-500 text-slate-950 font-semibold rounded-xl transition shadow">Сотрудник</button>
-        <button type="button" onclick="switchTab('admin')" id="btn-admin" class="px-4 py-2 bg-slate-700 text-slate-300 font-semibold rounded-xl transition hover:bg-slate-600">Админ (Станислав)</button>
+      <div class="flex flex-wrap gap-2 items-center w-full lg:w-auto">
+        <a href="admin.html" class="px-3 py-2 bg-slate-900 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl border border-slate-700 transition">← Админка</a>
+        <a href="finance.html" class="px-3 py-2 bg-slate-900 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl border border-slate-700 transition">💰 Финансы</a>
+        <button type="button" onclick="switchTab('employee')" id="btn-employee" class="px-4 py-2 bg-amber-500 text-slate-950 font-semibold rounded-xl transition shadow text-sm">Сотрудник</button>
+        <button type="button" onclick="switchTab('admin')" id="btn-admin" class="px-4 py-2 bg-slate-700 text-slate-300 font-semibold rounded-xl transition hover:bg-slate-600 text-sm">Админ</button>
       </div>
     </header>
 
     <!-- Employee View -->
     <div id="view-employee" class="space-y-6">
-      <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl">
-        <h2 class="text-xl font-semibold mb-4 text-slate-200">Регистрация рабочего времени</h2>
+      <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+          <h2 class="text-xl font-semibold text-slate-100">Регистрация рабочего времени</h2>
+          <span id="today-summary-badge" class="text-xs sm:text-sm font-medium px-3 py-1 rounded-xl bg-slate-900 border border-slate-700 text-amber-300">
+            Сегодня: 0.0 ч
+          </span>
+        </div>
+
         <div class="space-y-4">
           <div>
             <label class="block text-sm font-medium text-slate-400 mb-1">Сотрудник:</label>
             <div class="flex gap-2">
-              <select id="emp-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-slate-100 focus:outline-none focus:border-amber-400"></select>
+              <select id="emp-select" onchange="render()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-slate-100 focus:outline-none focus:border-amber-400"></select>
               <button type="button" onclick="quickRegisterEmployee()" class="bg-slate-700 hover:bg-slate-600 text-amber-300 font-semibold px-4 rounded-xl whitespace-nowrap transition">+ Новый</button>
             </div>
           </div>
 
-          <!-- Автоматический адрес объекта (не блокирует старт смены) -->
+          <!-- Автоматический адрес объекта -->
           <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3.5">
-            <div class="flex justify-between items-center gap-2 mb-1">
-              <span class="text-xs font-medium text-slate-400">Адрес объекта (определяется автоматически):</span>
-              <button type="button" onclick="detectAndSyncAddress()" class="text-xs text-amber-400 hover:underline">🔄 Обновить адрес</button>
+            <div class="flex justify-between items-center gap-2 mb-1.5">
+              <span class="text-xs font-medium text-slate-400">Адрес объекта (определяется по GPS или выбирается вручную):</span>
+              <button type="button" onclick="detectAndSyncAddress()" class="text-xs text-amber-400 hover:underline font-medium">🔄 Обновить GPS</button>
             </div>
-            <input type="text" id="auto-site-address" placeholder="Определяем адрес по GPS..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-emerald-300 focus:outline-none focus:border-amber-400">
-            <div class="mt-2">
-              <label class="block text-[11px] text-slate-500 mb-1">Сохранённые объекты (добавляются автоматически):</label>
-              <select id="site-select" onchange="onSiteSelectChange()" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300"></select>
+            <input type="text" id="auto-site-address" translate="no" placeholder="Определяем адрес по GPS..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-emerald-300 focus:outline-none focus:border-amber-400">
+            <div class="mt-2.5">
+              <label class="block text-[11px] text-slate-500 mb-1">Сохранённые объекты:</label>
+              <select id="site-select" translate="no" onchange="onSiteSelectChange()" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300"></select>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <button type="button" onclick="logAction('Приход')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold p-4 rounded-xl shadow transition text-lg">🟢 Начало работы</button>
-            <button type="button" onclick="logAction('Обед')" class="bg-amber-600 hover:bg-amber-500 text-white font-bold p-4 rounded-xl shadow transition text-lg">🥪 Обед / Перерыв</button>
-            <button type="button" onclick="logAction('Уход')" class="bg-rose-600 hover:bg-rose-500 text-white font-bold p-4 rounded-xl shadow transition text-lg">🔴 Конец работы</button>
+          <!-- Кнопки смен -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+            <button type="button" id="btn-act-in" onclick="logAction('Приход')" class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold p-4 rounded-xl shadow transition text-base sm:text-lg">🟢 Начало работы</button>
+            <button type="button" id="btn-act-break" onclick="logAction('Обед')" class="bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white font-bold p-4 rounded-xl shadow transition text-base sm:text-lg">🥪 Обед / Перерыв</button>
+            <button type="button" id="btn-act-out" onclick="logAction('Уход')" class="bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold p-4 rounded-xl shadow transition text-base sm:text-lg">🔴 Конец работы</button>
           </div>
-          <p id="geo-hint" class="text-xs text-slate-400">📍 Если адрес не выбран — система сама определит его по GPS и добавит в объекты.</p>
+          <p id="geo-hint" class="text-xs text-slate-400">📍 Если адрес не введён — система сама определит его по GPS и сохранит в списке объектов.</p>
         </div>
       </div>
 
-      <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl">
-        <h3 class="text-lg font-semibold mb-3 text-slate-200">Мои сегодняшние отметки</h3>
+      <!-- Today logs -->
+      <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <h3 class="text-lg font-semibold mb-3 text-slate-200">Отметки за сегодня</h3>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="border-b border-slate-700 text-slate-400 text-sm">
+              <tr class="border-b border-slate-700 text-slate-400 text-xs sm:text-sm">
                 <th class="p-3">Время</th>
                 <th class="p-3">Сотрудник</th>
                 <th class="p-3">Статус</th>
                 <th class="p-3">Объект / Геолокация</th>
               </tr>
             </thead>
-            <tbody id="my-logs-table" class="text-slate-300 divide-y divide-slate-700/50"></tbody>
+            <tbody id="my-logs-table" class="text-slate-300 divide-y divide-slate-700/50 text-sm"></tbody>
           </table>
         </div>
       </div>
@@ -78,14 +91,23 @@
 
     <!-- Admin View -->
     <div id="view-admin" class="hidden space-y-6">
-      <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl">
+      <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 sm:p-6 shadow-xl">
         <h2 class="text-xl font-semibold mb-4 text-amber-400">Панель управления владельца</h2>
+
+        <!-- Сводка отработанных часов за месяц -->
+        <div class="mb-6 pb-6 border-b border-slate-700">
+          <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
+            <h3 class="text-md font-medium text-slate-200">Сводка часов за месяц (для расчёта зарплаты)</h3>
+            <input type="month" id="filter-month" onchange="render()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-slate-100">
+          </div>
+          <div id="hours-summary-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
 
         <!-- Manage Employees -->
         <div class="mb-6 pb-6 border-b border-slate-700">
-          <h3 class="text-md font-medium text-slate-300 mb-2">Управление сотрудниками</h3>
-          <div class="flex gap-2">
-            <input type="text" id="new-emp-name" placeholder="Имя нового сотрудника" class="bg-slate-900 border border-slate-700 rounded-xl p-3 flex-grow text-slate-100 focus:outline-none focus:border-amber-400">
+          <h3 class="text-md font-medium text-slate-300 mb-2">Сотрудники</h3>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="new-emp-name" placeholder="Имя и фамилия сотрудника" class="bg-slate-900 border border-slate-700 rounded-xl p-3 flex-grow text-slate-100 focus:outline-none focus:border-amber-400">
             <button type="button" onclick="addEmployee()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-6 py-3 rounded-xl transition">Добавить</button>
           </div>
           <div id="emp-list-chips" class="flex flex-wrap gap-2 mt-3"></div>
@@ -93,27 +115,38 @@
 
         <!-- Auto-detected Site Addresses -->
         <div class="mb-6 pb-6 border-b border-slate-700">
-          <h3 class="text-md font-medium text-slate-300 mb-2">Объекты (добавляются автоматически при отметках)</h3>
+          <h3 class="text-md font-medium text-slate-300 mb-2">Объекты</h3>
           <div id="site-list-chips" class="flex flex-wrap gap-2"></div>
         </div>
 
-        <!-- All Logs Table -->
-        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-          <h3 class="text-md font-medium text-slate-300">Все записи сотрудников (В реальном времени)</h3>
-          <button type="button" onclick="exportBackup()" class="text-xs bg-slate-700 text-amber-300 hover:bg-slate-600 px-3 py-1.5 rounded-lg transition">💾 Скачать резервную копию</button>
+        <!-- Фильтры и экспорт журнала -->
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
+          <div class="flex flex-wrap gap-2 items-center">
+            <h3 class="text-md font-medium text-slate-300 mr-1">Журнал смен:</h3>
+            <select id="filter-emp" onchange="render()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs sm:text-sm text-slate-200">
+              <option value="">Все сотрудники</option>
+            </select>
+            <input type="date" id="filter-date" onchange="render()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs sm:text-sm text-slate-200">
+            <button type="button" onclick="clearAdminFilters()" class="text-xs text-slate-400 hover:text-slate-200 px-2 py-1">Сбросить</button>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="exportCsv()" class="text-xs bg-emerald-700/80 text-emerald-100 hover:bg-emerald-600 px-3 py-1.5 rounded-lg transition font-medium">📊 CSV</button>
+            <button type="button" onclick="exportBackup()" class="text-xs bg-slate-700 text-amber-300 hover:bg-slate-600 px-3 py-1.5 rounded-lg transition font-medium">💾 JSON</button>
+          </div>
         </div>
+
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="border-b border-slate-700 text-slate-400 text-sm">
-                <th class="p-3">Дата и Время</th>
+              <tr class="border-b border-slate-700 text-slate-400 text-xs sm:text-sm">
+                <th class="p-3">Дата и время</th>
                 <th class="p-3">Сотрудник</th>
                 <th class="p-3">Действие</th>
                 <th class="p-3">Объект / Геолокация</th>
                 <th class="p-3 text-right">Управление</th>
               </tr>
             </thead>
-            <tbody id="admin-logs-table" class="text-slate-300 divide-y divide-slate-700/50"></tbody>
+            <tbody id="admin-logs-table" class="text-slate-300 divide-y divide-slate-700/50 text-sm"></tbody>
           </table>
         </div>
       </div>
@@ -124,7 +157,7 @@
 import { FIREBASE_CONFIG } from "./firebase-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, setDoc
+  getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, setDoc, updateDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp(FIREBASE_CONFIG);
@@ -136,6 +169,19 @@ const DEFAULT_SITES = ['Lyngbyvej 83A, 2100 København Ø'];
 let employees = JSON.parse(localStorage.getItem('luxe_emps_backup')) || [...DEFAULT_EMPS];
 let sites = JSON.parse(localStorage.getItem('luxe_sites_backup')) || [...DEFAULT_SITES];
 let logs = JSON.parse(localStorage.getItem('luxe_logs_backup')) || [];
+let isLogging = false;
+
+// Инициализация фильтра месяца текущим месяцем
+const monthInput = document.getElementById('filter-month');
+if (monthInput && !monthInput.value) {
+  monthInput.value = new Date().toISOString().slice(0, 7);
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
 
 function setStatus(text, ok = true) {
   const el = document.getElementById('sync-status');
@@ -150,7 +196,94 @@ function saveLocalBackup() {
 }
 
 function getTodayDateStr() {
-  return new Date().toISOString().substring(0, 10);
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getLogDateStr(log) {
+  if (log.date && /^\d{4}-\d{2}-\d{2}$/.test(log.date)) return log.date;
+  const ts = Number(log.created || 0);
+  if (ts > 0) {
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  return getTodayDateStr();
+}
+
+// Расчёт чистых отработанных часов за день по отметкам Приход / Обед / Уход
+function calcDayHours(dayLogs) {
+  const sorted = [...dayLogs].sort((a, b) => Number(a.created || 0) - Number(b.created || 0));
+  let workStart = null;
+  let breakStart = null;
+  let breakMs = 0;
+  let totalMs = 0;
+
+  for (const item of sorted) {
+    const t = Number(item.created || 0);
+    if (!t) continue;
+    if (item.action === 'Приход') {
+      if (workStart === null) workStart = t;
+    } else if (item.action === 'Обед') {
+      if (workStart !== null && breakStart === null) {
+        breakStart = t;
+      } else if (workStart !== null && breakStart !== null) {
+        breakMs += Math.max(0, t - breakStart);
+        breakStart = null;
+      }
+    } else if (item.action === 'Уход') {
+      if (workStart !== null) {
+        if (breakStart !== null) {
+          breakMs += Math.max(0, t - breakStart);
+          breakStart = null;
+        }
+        totalMs += Math.max(0, t - workStart) - breakMs;
+        workStart = null;
+        breakMs = 0;
+      }
+    }
+  }
+
+  // Если смена ещё не закрыта ("Уход" не нажат) — считаем до текущего момента, но не больше 14 часов
+  if (workStart !== null) {
+    const endRef = breakStart !== null ? breakStart : Date.now();
+    const openMs = Math.min(Math.max(0, endRef - workStart) - breakMs, 14 * 3600000);
+    totalMs += Math.max(0, openMs);
+  }
+
+  return Math.round((totalMs / 3600000) * 10) / 10;
+}
+
+function calcMonthHoursByEmployee(monthStr) {
+  const byEmpDate = {};
+  for (const l of logs) {
+    const dStr = getLogDateStr(l);
+    if (monthStr && !dStr.startsWith(monthStr)) continue;
+    const emp = l.employee || 'Без имени';
+    byEmpDate[emp] = byEmpDate[emp] || {};
+    byEmpDate[emp][dStr] = byEmpDate[emp][dStr] || [];
+    byEmpDate[emp][dStr].push(l);
+  }
+
+  const result = {};
+  for (const [emp, daysMap] of Object.entries(byEmpDate)) {
+    let sumHours = 0;
+    let daysCount = 0;
+    for (const dayList of Object.values(daysMap)) {
+      const h = calcDayHours(dayList);
+      if (h > 0) {
+        sumHours += h;
+        daysCount += 1;
+      }
+    }
+    result[emp] = {
+      hours: Math.round(sumHours * 10) / 10,
+      days: daysCount
+    };
+  }
+  return result;
 }
 
 async function reverseGeocode(lat, lng) {
@@ -218,7 +351,7 @@ function getCurrentGeoAndAddress() {
 
 async function addSiteAutomatically(rawAddress) {
   const addr = String(rawAddress || '').trim();
-  if (!addr) return;
+  if (!addr || addr === 'Определяем адрес по GPS...') return;
   if (!sites.includes(addr)) {
     sites.unshift(addr);
     saveLocalBackup();
@@ -265,30 +398,37 @@ window.quickRegisterEmployee = async function() {
     }
   }
   document.getElementById('emp-select').value = clean;
+  render();
 };
 
 function renderLocationCell(log) {
   const siteHtml = log.siteAddress
-    ? `<div class="text-xs text-slate-200 font-medium">${log.siteAddress}</div>`
+    ? `<div class="text-xs text-slate-200 font-medium" translate="no">${esc(log.siteAddress)}</div>`
     : '';
   const geo = log.geo;
-  const geoHtml = (geo && geo.mapsUrl)
-    ? `<a href="${geo.mapsUrl}" target="_blank" rel="noopener" class="text-amber-400 hover:underline text-xs">📍 Карта (${geo.lat.toFixed(4)}, ${geo.lng.toFixed(4)})</a>`
-    : `<span class="text-slate-500 text-xs">${(geo && geo.label) || 'Без GPS'}</span>`;
+  const geoHtml = (geo && geo.mapsUrl && typeof geo.lat === 'number' && typeof geo.lng === 'number')
+    ? `<a href="${esc(geo.mapsUrl)}" target="_blank" rel="noopener" class="text-amber-400 hover:underline text-xs">📍 Карта (${geo.lat.toFixed(4)}, ${geo.lng.toFixed(4)})</a>`
+    : `<span class="text-slate-500 text-xs">${esc((geo && geo.label) || 'Без GPS')}</span>`;
   return `${siteHtml}${geoHtml}`;
+}
+
+function badgeAction(action) {
+  if (action === 'Приход') return `<span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">🟢 Приход</span>`;
+  if (action === 'Обед') return `<span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">🥪 Обед</span>`;
+  return `<span class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30">🔴 Уход</span>`;
 }
 
 window.switchTab = function(tab) {
   if (tab === 'employee') {
     document.getElementById('view-employee').classList.remove('hidden');
     document.getElementById('view-admin').classList.add('hidden');
-    document.getElementById('btn-employee').className = 'px-4 py-2 bg-amber-500 text-slate-950 font-semibold rounded-xl transition shadow';
-    document.getElementById('btn-admin').className = 'px-4 py-2 bg-slate-700 text-slate-300 font-semibold rounded-xl transition hover:bg-slate-600';
+    document.getElementById('btn-employee').className = 'px-4 py-2 bg-amber-500 text-slate-950 font-semibold rounded-xl transition shadow text-sm';
+    document.getElementById('btn-admin').className = 'px-4 py-2 bg-slate-700 text-slate-300 font-semibold rounded-xl transition hover:bg-slate-600 text-sm';
   } else {
     document.getElementById('view-employee').classList.add('hidden');
     document.getElementById('view-admin').classList.remove('hidden');
-    document.getElementById('btn-admin').className = 'px-4 py-2 bg-amber-500 text-slate-950 font-semibold rounded-xl transition shadow';
-    document.getElementById('btn-employee').className = 'px-4 py-2 bg-slate-700 text-slate-300 font-semibold rounded-xl transition hover:bg-slate-600';
+    document.getElementById('btn-admin').className = 'px-4 py-2 bg-amber-500 text-slate-950 font-semibold rounded-xl transition shadow text-sm';
+    document.getElementById('btn-employee').className = 'px-4 py-2 bg-slate-700 text-slate-300 font-semibold rounded-xl transition hover:bg-slate-600 text-sm';
   }
 };
 
@@ -322,53 +462,97 @@ window.removeEmployee = async function(name) {
   }
 };
 
+function setActionButtonsDisabled(disabled) {
+  ['btn-act-in', 'btn-act-break', 'btn-act-out'].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.disabled = disabled;
+  });
+}
+
 window.logAction = async function(action) {
-  let empName = document.getElementById('emp-select').value;
-  if (!empName) {
-    empName = employees[0] || 'Новый сотрудник';
+  if (isLogging) return;
+  isLogging = true;
+  setActionButtonsDisabled(true);
+
+  try {
+    let empName = document.getElementById('emp-select').value;
+    if (!empName) {
+      empName = employees[0] || 'Новый сотрудник';
+    }
+
+    const hint = document.getElementById('geo-hint');
+    hint.textContent = '📍 Фиксируем время, адрес объекта и GPS...';
+
+    const { geo, address } = await getCurrentGeoAndAddress();
+    const finalAddress = (address && address !== 'Определяем адрес по GPS...') ? address : DEFAULT_SITES[0];
+    document.getElementById('auto-site-address').value = finalAddress;
+
+    await addSiteAutomatically(finalAddress);
+
+    const now = new Date();
+    const record = {
+      localId: String(Date.now()),
+      employee: empName,
+      action,
+      siteAddress: finalAddress,
+      date: getTodayDateStr(),
+      time: now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      timestamp: now.toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'medium' }),
+      created: Date.now(),
+      geo
+    };
+
+    logs.unshift(record);
+    saveLocalBackup();
+    render();
+
+    hint.textContent = `📍 Отметка «${action}» сохранена · Объект: ${finalAddress}`;
+
+    try {
+      const docRef = await addDoc(collection(db, 'time_logs'), record);
+      record.id = docRef.id;
+      saveLocalBackup();
+      setStatus('● Смена, адрес и геопозиция сохранены в облаке', true);
+    } catch (e) {
+      setStatus('● Сохранено локально (будет синхронизировано)', false);
+    }
+  } finally {
+    setTimeout(() => {
+      isLogging = false;
+      setActionButtonsDisabled(false);
+    }, 1500);
   }
+};
 
-  const hint = document.getElementById('geo-hint');
-  hint.textContent = '📍 Автоматически определяем адрес объекта и сохраняем смену...';
+window.editLog = async function(docId, localId) {
+  const target = logs.find(l => (docId && l.id === docId) || (localId && l.localId === localId));
+  if (!target) return;
 
-  const { geo, address } = await getCurrentGeoAndAddress();
-  const finalAddress = address || DEFAULT_SITES[0];
-  document.getElementById('auto-site-address').value = finalAddress;
+  const newAction = prompt('Действие (Приход / Обед / Уход):', target.action);
+  if (!newAction || !newAction.trim()) return;
 
-  await addSiteAutomatically(finalAddress);
-
-  const now = new Date();
-  const record = {
-    localId: String(Date.now()),
-    employee: empName,
-    action,
-    siteAddress: finalAddress,
-    date: getTodayDateStr(),
-    time: now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-    timestamp: now.toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'medium' }),
-    created: Date.now(),
-    geo
+  const newSite = prompt('Адрес объекта:', target.siteAddress || '');
+  const updated = {
+    action: newAction.trim(),
+    siteAddress: (newSite ?? target.siteAddress ?? '').trim()
   };
 
-  logs.unshift(record);
+  Object.assign(target, updated);
   saveLocalBackup();
   render();
 
-  hint.textContent = `📍 Смена зафиксирована · Объект: ${finalAddress}`;
-
-  try {
-    const docRef = await addDoc(collection(db, 'time_logs'), record);
-    record.id = docRef.id;
-    saveLocalBackup();
-    setStatus('● Смена, адрес и геопозиция сохранены в облаке', true);
-  } catch (e) {
-    setStatus('● Сохранено локально (будет синхронизировано)', false);
+  if (docId) {
+    try {
+      await updateDoc(doc(db, 'time_logs', docId), updated);
+    } catch (e) {
+      console.error(e);
+    }
   }
 };
 
 window.deleteLog = async function(docId, localId) {
   if (!confirm('Удалить эту отметку?')) return;
-  logs = logs.filter(l => (docId && l.id !== docId) && (localId && l.localId !== localId));
+  logs = logs.filter(l => !((docId && l.id === docId) || (localId && l.localId === localId)));
   saveLocalBackup();
   render();
   if (docId) {
@@ -378,6 +562,12 @@ window.deleteLog = async function(docId, localId) {
       console.error(e);
     }
   }
+};
+
+window.clearAdminFilters = function() {
+  document.getElementById('filter-emp').value = '';
+  document.getElementById('filter-date').value = '';
+  render();
 };
 
 window.exportBackup = function() {
@@ -391,17 +581,51 @@ window.exportBackup = function() {
   URL.revokeObjectURL(url);
 };
 
+window.exportCsv = function() {
+  const sep = ';';
+  const rows = [['Дата', 'Время', 'Сотрудник', 'Действие', 'Объект', 'Координаты']];
+  for (const l of logs) {
+    const coords = (l.geo && typeof l.geo.lat === 'number' && typeof l.geo.lng === 'number')
+      ? `${l.geo.lat}, ${l.geo.lng}`
+      : ((l.geo && l.geo.label) || '');
+    rows.push([
+      getLogDateStr(l),
+      l.time || '',
+      l.employee || '',
+      l.action || '',
+      l.siteAddress || '',
+      coords
+    ]);
+  }
+  const csv = '\ufeff' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(sep)).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `luxe-time-logs-${getTodayDateStr()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
 function render() {
   if (!employees.length) employees = [...DEFAULT_EMPS];
   if (!sites.length) sites = [...DEFAULT_SITES];
 
   const sel = document.getElementById('emp-select');
   const currentSel = sel.value;
-  sel.innerHTML = employees.map(e => `<option value="${e}">${e}</option>`).join('');
+  sel.innerHTML = employees.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('');
   if (currentSel && employees.includes(currentSel)) sel.value = currentSel;
 
+  const filterEmpSel = document.getElementById('filter-emp');
+  const currentFilterEmp = filterEmpSel.value;
+  const allNames = [...new Set([...employees, ...logs.map(l => l.employee).filter(Boolean)])];
+  filterEmpSel.innerHTML = `<option value="">Все сотрудники</option>` + allNames.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('');
+  if (currentFilterEmp && allNames.includes(currentFilterEmp)) filterEmpSel.value = currentFilterEmp;
+
   const siteSel = document.getElementById('site-select');
-  siteSel.innerHTML = sites.map(s => `<option value="${s}">${s}</option>`).join('');
+  const currentSiteSel = siteSel.value;
+  siteSel.innerHTML = sites.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  if (currentSiteSel && sites.includes(currentSiteSel)) siteSel.value = currentSiteSel;
 
   const addrInput = document.getElementById('auto-site-address');
   if (!addrInput.value || addrInput.value === 'Определяем адрес по GPS...') {
@@ -410,39 +634,81 @@ function render() {
 
   document.getElementById('emp-list-chips').innerHTML = employees.map(e => `
     <span class="inline-flex items-center gap-2 bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-xl text-sm">
-      ${e}
-      <button type="button" onclick="removeEmployee('${e.replace(/'/g, "\\'")}')" class="text-rose-400 hover:text-rose-300 font-bold">×</button>
+      ${esc(e)}
+      <button type="button" data-emp="${esc(e)}" class="btn-del-emp text-rose-400 hover:text-rose-300 font-bold">×</button>
     </span>
   `).join('');
 
+  document.querySelectorAll('.btn-del-emp').forEach(btn => {
+    btn.onclick = () => window.removeEmployee(btn.dataset.emp);
+  });
+
   document.getElementById('site-list-chips').innerHTML = sites.map(s => `
-    <span class="inline-flex items-center bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-xl text-xs text-slate-300">
-      📍 ${s}
+    <span class="inline-flex items-center bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-xl text-xs text-slate-300" translate="no">
+      📍 ${esc(s)}
     </span>
   `).join('');
 
   const today = getTodayDateStr();
-  const todayLogs = logs.filter(l => l.date === today);
+  const activeEmp = sel.value || employees[0];
+  const activeEmpTodayLogs = logs.filter(l => getLogDateStr(l) === today && l.employee === activeEmp);
+  const activeEmpHours = calcDayHours(activeEmpTodayLogs);
+  document.getElementById('today-summary-badge').textContent = `${activeEmp} сегодня: ${activeEmpHours.toFixed(1)} ч`;
+
+  const todayLogs = logs.filter(l => getLogDateStr(l) === today);
   document.getElementById('my-logs-table').innerHTML = todayLogs.map(l => `
     <tr>
-      <td class="p-3">${l.time || l.timestamp}</td>
-      <td class="p-3 font-medium">${l.employee}</td>
-      <td class="p-3">${l.action}</td>
+      <td class="p-3 whitespace-nowrap">${esc(l.time || l.timestamp)}</td>
+      <td class="p-3 font-medium">${esc(l.employee)}</td>
+      <td class="p-3">${badgeAction(l.action)}</td>
       <td class="p-3">${renderLocationCell(l)}</td>
     </tr>
   `).join('') || `<tr><td colspan="4" class="p-4 text-center text-slate-500">Сегодня отметок пока нет</td></tr>`;
 
-  document.getElementById('admin-logs-table').innerHTML = logs.map(l => `
+  // Сводка за месяц
+  const selectedMonth = document.getElementById('filter-month').value || today.slice(0, 7);
+  const monthStats = calcMonthHoursByEmployee(selectedMonth);
+  const statEntries = Object.entries(monthStats);
+  document.getElementById('hours-summary-grid').innerHTML = statEntries.length
+    ? statEntries.map(([emp, st]) => `
+        <div class="bg-slate-900 border border-slate-700 rounded-xl p-3.5 flex justify-between items-center">
+          <div>
+            <div class="font-semibold text-slate-100 text-sm">${esc(emp)}</div>
+            <div class="text-xs text-slate-400">Смен с часами: ${st.days}</div>
+          </div>
+          <div class="text-lg font-bold text-amber-400">${st.hours.toFixed(1)} ч</div>
+        </div>
+      `).join('')
+    : `<div class="col-span-full text-xs text-slate-500 bg-slate-900/60 border border-slate-800 rounded-xl p-3">За выбранный месяц (${esc(selectedMonth)}) отметок пока нет</div>`;
+
+  // Фильтрованный журнал админа
+  const fEmp = filterEmpSel.value;
+  const fDate = document.getElementById('filter-date').value;
+  const filteredLogs = logs.filter(l => {
+    if (fEmp && l.employee !== fEmp) return false;
+    if (fDate && getLogDateStr(l) !== fDate) return false;
+    return true;
+  });
+
+  document.getElementById('admin-logs-table').innerHTML = filteredLogs.map(l => `
     <tr>
-      <td class="p-3">${l.timestamp}</td>
-      <td class="p-3 font-medium">${l.employee}</td>
-      <td class="p-3">${l.action}</td>
+      <td class="p-3 whitespace-nowrap">${esc(l.timestamp)}</td>
+      <td class="p-3 font-medium">${esc(l.employee)}</td>
+      <td class="p-3">${badgeAction(l.action)}</td>
       <td class="p-3">${renderLocationCell(l)}</td>
-      <td class="p-3 text-right">
-        <button type="button" onclick="deleteLog('${l.id || ''}', '${l.localId || ''}')" class="text-rose-400 hover:bg-rose-500/20 px-2 py-1 rounded-lg transition">🗑️</button>
+      <td class="p-3 text-right whitespace-nowrap">
+        <button type="button" data-id="${esc(l.id || '')}" data-lid="${esc(l.localId || '')}" class="btn-edit-log text-amber-300 hover:bg-amber-500/20 px-2 py-1 rounded-lg transition mr-1" title="Редактировать">✏️</button>
+        <button type="button" data-id="${esc(l.id || '')}" data-lid="${esc(l.localId || '')}" class="btn-del-log text-rose-400 hover:bg-rose-500/20 px-2 py-1 rounded-lg transition" title="Удалить">🗑️</button>
       </td>
     </tr>
   `).join('') || `<tr><td colspan="5" class="p-4 text-center text-slate-500">Записей пока нет</td></tr>`;
+
+  document.querySelectorAll('.btn-edit-log').forEach(btn => {
+    btn.onclick = () => window.editLog(btn.dataset.id, btn.dataset.lid);
+  });
+  document.querySelectorAll('.btn-del-log').forEach(btn => {
+    btn.onclick = () => window.deleteLog(btn.dataset.id, btn.dataset.lid);
+  });
 }
 
 onSnapshot(collection(db, 'employees'), (snap) => {
