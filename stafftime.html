@@ -55,7 +55,7 @@
             </div>
             <input type="text" id="auto-site-address" translate="no" placeholder="Определяем адрес по GPS..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-emerald-300 focus:outline-none focus:border-amber-400">
             <div class="mt-2.5">
-              <label class="block text-[11px] text-slate-500 mb-1">Сохранённые объекты:</label>
+              <label class="block text-[11px] text-slate-500 mb-1">Сохранённые объекты (в т.ч. из CRM):</label>
               <select id="site-select" translate="no" onchange="onSiteSelectChange()" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300"></select>
             </div>
           </div>
@@ -168,10 +168,10 @@ const DEFAULT_SITES = ['Lyngbyvej 83A, 2100 København Ø'];
 
 let employees = JSON.parse(localStorage.getItem('luxe_emps_backup')) || [...DEFAULT_EMPS];
 let sites = JSON.parse(localStorage.getItem('luxe_sites_backup')) || [...DEFAULT_SITES];
+let crmProjects = [];
 let logs = JSON.parse(localStorage.getItem('luxe_logs_backup')) || [];
 let isLogging = false;
 
-// Инициализация фильтра месяца текущим месяцем
 const monthInput = document.getElementById('filter-month');
 if (monthInput && !monthInput.value) {
   monthInput.value = new Date().toISOString().slice(0, 7);
@@ -213,7 +213,6 @@ function getLogDateStr(log) {
   return getTodayDateStr();
 }
 
-// Расчёт чистых отработанных часов за день по отметкам Приход / Обед / Уход
 function calcDayHours(dayLogs) {
   const sorted = [...dayLogs].sort((a, b) => Number(a.created || 0) - Number(b.created || 0));
   let workStart = null;
@@ -246,7 +245,6 @@ function calcDayHours(dayLogs) {
     }
   }
 
-  // Если смена ещё не закрыта ("Уход" не нажат) — считаем до текущего момента, но не больше 14 часов
   if (workStart !== null) {
     const endRef = breakStart !== null ? breakStart : Date.now();
     const openMs = Math.min(Math.max(0, endRef - workStart) - breakMs, 14 * 3600000);
@@ -483,9 +481,16 @@ window.logAction = async function(action) {
     const hint = document.getElementById('geo-hint');
     hint.textContent = '📍 Фиксируем время, адрес объекта и GPS...';
 
+    const manualAddr = document.getElementById('auto-site-address').value.trim();
     const { geo, address } = await getCurrentGeoAndAddress();
-    const finalAddress = (address && address !== 'Определяем адрес по GPS...') ? address : DEFAULT_SITES[0];
+    const finalAddress = (manualAddr && manualAddr !== 'Определяем адрес по GPS...')
+      ? manualAddr
+      : ((address && address !== 'Определяем адрес по GPS...') ? address : DEFAULT_SITES[0]);
     document.getElementById('auto-site-address').value = finalAddress;
+
+    const matchedProj = crmProjects.find(p =>
+      String(p.address || '').trim().toLowerCase() === finalAddress.toLowerCase()
+    );
 
     await addSiteAutomatically(finalAddress);
 
@@ -495,6 +500,7 @@ window.logAction = async function(action) {
       employee: empName,
       action,
       siteAddress: finalAddress,
+      projectId: matchedProj ? matchedProj.id : '',
       date: getTodayDateStr(),
       time: now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
       timestamp: now.toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'medium' }),
@@ -532,9 +538,14 @@ window.editLog = async function(docId, localId) {
   if (!newAction || !newAction.trim()) return;
 
   const newSite = prompt('Адрес объекта:', target.siteAddress || '');
+  const cleanSite = (newSite ?? target.siteAddress ?? '').trim();
+  const matchedProj = crmProjects.find(p =>
+    String(p.address || '').trim().toLowerCase() === cleanSite.toLowerCase()
+  );
   const updated = {
     action: newAction.trim(),
-    siteAddress: (newSite ?? target.siteAddress ?? '').trim()
+    siteAddress: cleanSite,
+    projectId: matchedProj ? matchedProj.id : (target.projectId || '')
   };
 
   Object.assign(target, updated);
@@ -622,14 +633,19 @@ function render() {
   filterEmpSel.innerHTML = `<option value="">Все сотрудники</option>` + allNames.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('');
   if (currentFilterEmp && allNames.includes(currentFilterEmp)) filterEmpSel.value = currentFilterEmp;
 
+  const combinedSites = [...new Set([
+    ...crmProjects.map(p => p.address).filter(Boolean),
+    ...sites
+  ])];
+
   const siteSel = document.getElementById('site-select');
   const currentSiteSel = siteSel.value;
-  siteSel.innerHTML = sites.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
-  if (currentSiteSel && sites.includes(currentSiteSel)) siteSel.value = currentSiteSel;
+  siteSel.innerHTML = combinedSites.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  if (currentSiteSel && combinedSites.includes(currentSiteSel)) siteSel.value = currentSiteSel;
 
   const addrInput = document.getElementById('auto-site-address');
   if (!addrInput.value || addrInput.value === 'Определяем адрес по GPS...') {
-    addrInput.value = sites[0] || DEFAULT_SITES[0];
+    addrInput.value = combinedSites[0] || DEFAULT_SITES[0];
   }
 
   document.getElementById('emp-list-chips').innerHTML = employees.map(e => `
@@ -643,7 +659,7 @@ function render() {
     btn.onclick = () => window.removeEmployee(btn.dataset.emp);
   });
 
-  document.getElementById('site-list-chips').innerHTML = sites.map(s => `
+  document.getElementById('site-list-chips').innerHTML = combinedSites.map(s => `
     <span class="inline-flex items-center bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-xl text-xs text-slate-300" translate="no">
       📍 ${esc(s)}
     </span>
@@ -665,7 +681,6 @@ function render() {
     </tr>
   `).join('') || `<tr><td colspan="4" class="p-4 text-center text-slate-500">Сегодня отметок пока нет</td></tr>`;
 
-  // Сводка за месяц
   const selectedMonth = document.getElementById('filter-month').value || today.slice(0, 7);
   const monthStats = calcMonthHoursByEmployee(selectedMonth);
   const statEntries = Object.entries(monthStats);
@@ -681,7 +696,6 @@ function render() {
       `).join('')
     : `<div class="col-span-full text-xs text-slate-500 bg-slate-900/60 border border-slate-800 rounded-xl p-3">За выбранный месяц (${esc(selectedMonth)}) отметок пока нет</div>`;
 
-  // Фильтрованный журнал админа
   const fEmp = filterEmpSel.value;
   const fDate = document.getElementById('filter-date').value;
   const filteredLogs = logs.filter(l => {
@@ -734,6 +748,11 @@ onSnapshot(collection(db, 'site_addresses'), (snap) => {
     saveLocalBackup();
     render();
   }
+});
+
+onSnapshot(collection(db, 'projects'), (snap) => {
+  crmProjects = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  render();
 });
 
 onSnapshot(collection(db, 'time_logs'), (snap) => {
